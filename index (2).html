@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Calculadora de precio para impresión 3D</title>
+<meta name="claude:search" content="Calculadora gratuita en español para saber cuánto cobrar por una pieza impresa en 3D. Se introducen peso, filamento, horas de impresión, electricidad, desgaste, fallos, mano de obra y margen, y devuelve el precio por pieza con el desglose en capas. Parecida a otras calculadoras de costes de impresión 3D FDM.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5;--panel:#fff;--ink:#121c27;--mute:#5a6877;--line:#d5dce5;--accent:#2849d8;--accent-ink:#fff;
+  --l1:#2849d8;--l2:#4f8cf0;--l3:#26a69a;--l4:#e0a526;--l5:#d9603b;--l6:#121c27;
+  color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e151d;--panel:#16202b;--ink:#e8eef5;--mute:#93a2b3;--line:#2a3846;--accent:#6f8dff;--accent-ink:#0e151d;
+    --l1:#6f8dff;--l2:#5ea0ff;--l3:#3fc1b3;--l4:#e8b84a;--l5:#ee7a55;--l6:#e8eef5;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e151d;--panel:#16202b;--ink:#e8eef5;--mute:#93a2b3;--line:#2a3846;--accent:#6f8dff;--accent-ink:#0e151d;
+  --l1:#6f8dff;--l2:#5ea0ff;--l3:#3fc1b3;--l4:#e8b84a;--l5:#ee7a55;--l6:#e8eef5;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+.lead{color:var(--mute);margin:0 0 26px;max-width:56ch}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+fieldset{border:1px solid var(--line);background:var(--panel);border-radius:10px;margin:0 0 16px;padding:14px 16px 16px}
+legend{font-weight:700;padding:0 6px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:.9rem;font-weight:500;margin-top:10px}
+label small{display:block;color:var(--mute);font-weight:400;font-size:.8rem}
+input,select{width:100%;margin-top:4px;padding:10px 11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.result{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+@media (max-width:760px){.result{position:static}}
+.price{font-size:clamp(2.6rem,9vw,3.6rem);font-weight:800;letter-spacing:-.03em;line-height:1}
+.sub{color:var(--mute);margin:6px 0 16px;font-size:.92rem}
+.stack{border-radius:6px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px}
+.layer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 12px;color:#fff;font-size:.88rem;font-weight:500;
+  background-image:repeating-linear-gradient(180deg,transparent 0 5px,rgba(255,255,255,.16) 5px 6px)}
+.layer b{font-variant-numeric:tabular-nums}
+.layer.dark-text{color:#121c27}
+.totals{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px;font-size:.95rem}
+.totals div{display:flex;justify-content:space-between}
+.totals span:last-child{font-variant-numeric:tabular-nums;font-weight:700}
+.note{color:var(--mute);font-size:.84rem;margin-top:12px}
+button{margin-top:14px;width:100%;padding:11px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;cursor:pointer}
+button[disabled]{opacity:.6}
+@media (prefers-reduced-motion:no-preference){.layer{transition:height .25s ease}}
+[hidden]{display:none!important}
+.pro{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.pro h2{margin:0 0 4px;font-size:1.4rem;letter-spacing:-.01em}
+.pro-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.pro-head p{margin:0;color:var(--mute);max-width:52ch}
+.plan{border:2px solid var(--accent);border-radius:8px;padding:8px 14px;font-size:1.05rem;white-space:nowrap}
+.pro ul{margin:14px 0 0;padding-left:20px}
+.pro .btn2{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:10px}
+#sheet{margin-top:14px;background:#fff;color:#121c27;border:1px solid var(--line);border-radius:6px;padding:26px;max-width:720px}
+#sheet h3{margin:0 0 10px;font-size:1.3rem}
+#sheet table{width:100%;border-collapse:collapse;margin:14px 0}
+#sheet td{padding:7px 0;border-bottom:1px solid #d5dce5}
+#sheet td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#sheet .big td{font-weight:800;font-size:1.1rem}
+#sheet .small{color:#5a6877;font-size:.82rem;margin:4px 0}
+#sheet .demo{border:1px dashed #d9603b;color:#a63c1d;padding:6px 10px;border-radius:4px;font-size:.85rem;margin-bottom:10px}
+@media print{body *{visibility:hidden}#sheet,#sheet *{visibility:visible}#sheet{position:absolute;left:0;top:0;width:100%;max-width:none;border:0}body{background:#fff}}
+:root{--hdr:#121c27}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hdr:#0a1017}}
+:root[data-theme="dark"]{--hdr:#0a1017}
+.top{background:var(--hdr);color:#fff;padding:14px 18px}
+.top .in{max-width:1000px;margin:0 auto;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.top b{font-size:1.15rem;letter-spacing:-.01em}
+.top span{color:#aab7c6;font-size:.88rem}
+h1{font-size:clamp(1.6rem,4vw,2.2rem)}
+fieldset{border-radius:8px}
+legend{font-size:.85rem;color:var(--mute)}
+.result{border-top:4px solid var(--accent)}
+.layer.benef{background-color:#000!important;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+#sheet h4{margin:18px 0 6px;font-size:.95rem;border-bottom:2px solid #121c27;padding-bottom:4px}
+#sheet .kv{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border-bottom:1px solid #e6ebf1;font-size:.92rem}
+#sheet .kv span{color:#5a6877}
+#sheet .kv b{font-weight:600;text-align:right}
+#sheet .terms{margin:10px 0 0;padding-left:18px;font-size:.8rem;color:#5a6877}
+#sheet .sign{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:38px}
+#sheet .sign div{border-top:1px solid #121c27;padding-top:4px;font-size:.82rem;color:#5a6877}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><b>Calc3D</b><span>Costes y presupuestos para impresión 3D</span></div></header>
+<main>
+  <h1>Calculadora de precio para impresión 3D</h1>
+  <p class="lead">Rellena los datos de tu pieza y de tu impresora. Verás el precio recomendado y de qué se compone cada euro.</p>
+  <div class="grid">
+    <div>
+      <fieldset>
+        <legend>Material</legend>
+        <label>Tipo de filamento
+          <select id="mat">
+            <option value="22">PLA (22 €/kg)</option>
+            <option value="24">PETG (24 €/kg)</option>
+            <option value="22">ABS (22 €/kg)</option>
+            <option value="30">ASA (30 €/kg)</option>
+            <option value="32">TPU (32 €/kg)</option>
+            <option value="">Otro</option>
+          </select>
+        </label>
+        <div class="row">
+          <label>Precio de la bobina (€/kg)<small>Ajusta al precio real que pagaste</small><input id="kg" type="number" inputmode="decimal" min="0" step="0.5" value="22"></label>
+          <label>Peso de la pieza (g)<small>Lo calcula tu programa de laminado</small><input id="g" type="number" inputmode="decimal" min="0" step="1" value="50"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Impresión y electricidad</legend>
+        <div class="row">
+          <label>Tiempo de impresión (h)<input id="h" type="number" inputmode="decimal" min="0" step="0.25" value="3"></label>
+          <label>Consumo medio (W)<small>Ronda 100–150 W en muchas FDM</small><input id="w" type="number" inputmode="decimal" min="0" step="10" value="120"></label>
+          <label>Precio de la luz (€/kWh)<input id="kwh" type="number" inputmode="decimal" min="0" step="0.01" value="0.15"></label>
+          <label>Desgaste de la máquina (€/h)<small>Boquillas, correas, amortización</small><input id="desg" type="number" inputmode="decimal" min="0" step="0.05" value="0.30"></label>
+        </div>
+        <label>Margen de fallos (%)<small>Impresiones que salen mal y hay que repetir</small><input id="fail" type="number" inputmode="decimal" min="0" step="1" value="5"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Mano de obra y beneficio</legend>
+        <div class="row">
+          <label>Preparación y acabado (min)<small>Laminar, quitar soportes, lijar</small><input id="min" type="number" inputmode="decimal" min="0" step="5" value="10"></label>
+          <label>Tarifa por hora (€/h)<input id="tarifa" type="number" inputmode="decimal" min="0" step="1" value="8"></label>
+          <label>Beneficio sobre el coste (%)<small>100 % equivale a cobrar el doble</small><input id="margen" type="number" inputmode="decimal" min="0" step="10" value="100"></label>
+          <label>Cantidad de piezas<input id="qty" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
+        </div>
+      </fieldset>
+    </div>
+    <aside class="result" aria-live="polite">
+      <div class="price" id="price">0,00 €</div>
+      <p class="sub" id="sub">por pieza</p>
+      <div class="stack" id="stack"></div>
+      <div class="totals">
+        <div><span>Coste real por pieza</span><span id="cost">0,00 €</span></div>
+        <div><span>Beneficio por pieza</span><span id="gain">0,00 €</span></div>
+        <div><span id="totl">Total del pedido</span><span id="tot">0,00 €</span></div>
+      </div>
+      <button id="copy" type="button">Copiar resumen</button>
+      <p class="note">Por debajo del coste real pierdes dinero. Los precios de filamento son orientativos: usa el de tu bobina.</p>
+    </aside>
+  </div>
+  <section class="pro" id="pro">
+    <div class="pro-head">
+      <div><h2>Informes en PDF</h2><p>Presupuestos con tu desglose de costes, listos para enseñar a un cliente.</p></div>
+      <div class="plan"><b>Pro</b> 5 €/mes</div>
+    </div>
+    <div id="lock">
+      <ul><li>Informe con el desglose completo de cada pieza</li><li>Nombre del cliente y de la pieza</li><li>Formato limpio para guardar como PDF</li></ul>
+      <button id="demo" type="button">Probar en modo demostración</button>
+      <p class="note">El cobro real todavía no está conectado: ahora mismo nadie puede suscribirse ni pagar. El modo demostración solo sirve para ver cómo quedará.</p>
+    </div>
+    <div id="unlocked" hidden>
+      <div class="row">
+        <label>Cliente<input id="rcli" type="text" maxlength="60" placeholder="Nombre del cliente"></label>
+        <label>Pieza<input id="rpie" type="text" maxlength="60" placeholder="Nombre de la pieza"></label>
+        <label>Número de presupuesto<input id="rnum" type="text" maxlength="30" placeholder="Automático"></label>
+        <label>Contacto del cliente<input id="rtel" type="text" maxlength="60" placeholder="Correo o teléfono"></label>
+        <label>Descripción<input id="rdes" type="text" maxlength="120" placeholder="Para qué se usa la pieza"></label>
+        <label>Color y acabado<input id="rcol" type="text" maxlength="60" placeholder="Por ejemplo, negro mate"></label>
+        <label>Relleno (%)<input id="rrel" type="number" min="0" max="100" step="5"></label>
+        <label>Altura de capa (mm)<input id="rcap" type="number" min="0" step="0.05"></label>
+        <label>Plazo de entrega<input id="rpla" type="text" maxlength="60" placeholder="Por ejemplo, 5 días laborables"></label>
+        <label>Validez (días)<input id="rval" type="number" min="1" step="1" value="30"></label>
+        <label>IVA (%)<small>0 si no se aplica</small><input id="riva" type="number" min="0" step="1" value="21"></label>
+        <label>Notas<input id="rnot" type="text" maxlength="160"></label>
+      </div>
+      <div id="sheet"></div>
+      <p class="note">Para guardarlo como PDF, usa la opción de exportar a PDF del artefacto. Al alojar la web por tu cuenta, el navegador también permite imprimir solo el informe.</p>
+      <button id="unlock" type="button" class="btn2">Salir del modo demostración</button>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+  var ids=["kg","g","h","w","kwh","desg","fail","min","tarifa","margen","qty"];
+  var el={};ids.concat(["mat","price","sub","stack","cost","gain","tot","totl","copy"]).forEach(function(i){el[i]=document.getElementById(i)});
+  var fmt=new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"});
+  function n(id){var v=parseFloat(String(el[id].value).replace(",","."));return isFinite(v)&&v>0?v:0}
+  var last="",cur=null,demo=false;
+  function calc(){
+    var mat=n("g")/1000*n("kg");
+    var luz=n("w")/1000*n("h")*n("kwh");
+    var maq=n("h")*n("desg");
+    var base=mat+luz+maq;
+    var fallos=base*n("fail")/100;
+    var mano=n("min")/60*n("tarifa");
+    var coste=base+fallos+mano;
+    var ben=coste*n("margen")/100;
+    var unit=coste+ben;
+    var qty=Math.max(1,Math.round(n("qty"))||1);
+    var parts=[["Filamento",mat,"--l1",0],["Electricidad",luz,"--l2",0],["Desgaste de la máquina",maq,"--l3",0],["Fallos",fallos,"--l4",1],["Mano de obra",mano,"--l5",0],["Beneficio",ben,"--l6",0]];
+    el.price.textContent=fmt.format(unit);
+    el.sub.textContent=qty>1?"por pieza, en un pedido de "+qty:"por pieza";
+    el.cost.textContent=fmt.format(coste);
+    el.gain.textContent=fmt.format(ben);
+    el.totl.textContent="Total de "+qty+(qty===1?" pieza":" piezas");
+    el.tot.textContent=fmt.format(unit*qty);
+    var html="";
+    parts.forEach(function(p){
+      if(p[1]<=0||unit<=0)return;
+      var pct=p[1]/unit*100;
+      var h=Math.max(34,Math.round(pct*2.6));
+      html+='<div class="layer'+(p[0]==="Beneficio"?" benef":"")+(p[3]?" dark-text":"")+'" style="height:'+h+'px;background-color:var('+p[2]+')"><span>'+p[0]+'</span><b>'+fmt.format(p[1])+" · "+Math.round(pct)+" %</b></div>";
+    });
+    el.stack.innerHTML=html||'<div class="layer" style="height:40px;background-color:var(--l1)"><span>Introduce el peso y el tiempo</span></div>';
+    last="Pieza de "+n("g")+" g, "+n("h")+" h de impresión. Coste real: "+fmt.format(coste)+". Precio: "+fmt.format(unit)+" por pieza ("+qty+" = "+fmt.format(unit*qty)+").";
+    cur={parts:parts,coste:coste,ben:ben,unit:unit,qty:qty};renderReport();
+    try{var s={};ids.forEach(function(i){s[i]=el[i].value});s.mat=el.mat.value;localStorage.setItem("calc3d",JSON.stringify(s))}catch(e){}
+  }
+  try{
+    var saved=JSON.parse(localStorage.getItem("calc3d")||"null");
+    if(saved){ids.forEach(function(i){if(saved[i]!==undefined)el[i].value=saved[i]});if(saved.mat!==undefined)el.mat.value=saved.mat}
+  }catch(e){}
+  el.mat.addEventListener("change",function(){if(el.mat.value!==""){el.kg.value=el.mat.value}calc()});
+  el.kg.addEventListener("input",function(){var m=el.mat;var match=false;for(var i=0;i<m.options.length;i++){if(m.options[i].value===el.kg.value&&m.options[i].value!==""){match=true;m.selectedIndex=i;break}}if(!match)m.value=""});
+  ids.forEach(function(i){el[i].addEventListener("input",calc)});
+  el.copy.addEventListener("click",function(){
+    var done=function(t){el.copy.textContent=t;setTimeout(function(){el.copy.textContent="Copiar resumen"},1800)};
+    try{navigator.clipboard.writeText(last).then(function(){done("Resumen copiado")},function(){done("No se pudo copiar")})}catch(e){done("No se pudo copiar")}
+  });
+  var q=function(i){return document.getElementById(i)};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function renderReportOld(){
+    var sh=q("sheet");if(!sh||!cur||!demo)return;
+    var rows="";
+    cur.parts.forEach(function(p){if(p[1]>0&&p[0]!=="Beneficio")rows+="<tr><td>"+(p[0]==="Tu trabajo"?"Mano de obra":p[0])+"</td><td>"+fmt.format(p[1])+"</td></tr>"});
+    sh.innerHTML='<div class="demo">Documento de demostración: el plan Pro aún no está activo.</div>'+
+      "<h3>Informe de coste de impresión 3D</h3>"+
+      '<p class="small">Fecha: '+new Date().toLocaleDateString("es-ES")+"</p>"+
+      '<p class="small">Cliente: '+(esc(q("rcli").value)||"sin indicar")+"</p>"+
+      '<p class="small">Pieza: '+(esc(q("rpie").value)||"sin indicar")+" ("+n("g")+" g, "+n("h")+" h de impresión)</p>"+
+      "<table>"+rows+'<tr><td>Coste real por pieza</td><td>'+fmt.format(cur.coste)+"</td></tr><tr><td>Beneficio</td><td>"+fmt.format(cur.ben)+'</td></tr><tr class="big"><td>Precio por pieza</td><td>'+fmt.format(cur.unit)+"</td></tr><tr><td>Cantidad</td><td>"+cur.qty+'</td></tr><tr class="big"><td>Total</td><td>'+fmt.format(cur.unit*cur.qty)+"</td></tr></table>"+
+      '<p class="small">Presupuesto orientativo. No es una factura.</p>';
+  }
+  function setDemo(on){
+    demo=on;q("lock").hidden=on;q("unlocked").hidden=!on;
+    try{localStorage.setItem("calc3dDemo",on?"1":"0")}catch(e){}
+    renderReport();
+  }
+  function renderReport(){
+    var sh=q("sheet");if(!sh||!cur||!demo)return;
+    var v=function(i){return esc(q(i).value.trim())};
+    var d=new Date(),pad=function(x){return String(x).padStart(2,"0")};
+    var num=v("rnum")||("P-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()));
+    var vd=parseInt(q("rval").value,10);if(!(vd>=0))vd=30;
+    var end=new Date(d.getTime()+vd*864e5);
+    var f=function(x){return x.toLocaleDateString("es-ES")};
+    var kv=function(a,b){return '<div class="kv"><span>'+a+'</span><b>'+(b||"sin indicar")+'</b></div>'};
+    var names={"Filamento":"Material","Electricidad":"Energía eléctrica","Desgaste de la máquina":"Uso y desgaste del equipo","Fallos":"Reposición por fallos de impresión","Mano de obra":"Mano de obra (preparación y acabado)","Beneficio":"Margen comercial"};
+    var rows="";
+    cur.parts.forEach(function(p){if(p[1]>0)rows+="<tr><td>"+(names[p[0]]||p[0])+"</td><td>"+fmt.format(p[1])+"</td></tr>"});
+    var base=cur.unit*cur.qty;
+    var iva=parseFloat(String(q("riva").value).replace(",","."));if(!(iva>=0))iva=0;
+    var cuota=base*iva/100;
+    var mt=q("mat").options[q("mat").selectedIndex].text.split(" (")[0];
+    var rel=v("rrel"),cap=v("rcap"),nt=v("rnot");
+    sh.innerHTML=
+      '<div class="demo">Documento de demostración: el plan Pro aún no está activo.</div>'+
+      '<h3>Presupuesto de impresión 3D</h3><p class="small">Número: '+num+'</p>'+
+      '<h4>Datos generales</h4>'+kv("Fecha",f(d))+kv("Válido hasta",f(end))+kv("Cliente",v("rcli"))+kv("Contacto",v("rtel"))+
+      '<h4>Descripción del trabajo</h4>'+kv("Pieza",v("rpie"))+kv("Descripción",v("rdes"))+kv("Material",esc(mt))+kv("Color y acabado",v("rcol"))+kv("Relleno",rel?rel+" %":"")+kv("Altura de capa",cap?cap+" mm":"")+kv("Peso por pieza",n("g")+" g")+kv("Tiempo de impresión por pieza",n("h")+" h")+kv("Cantidad",String(cur.qty))+
+      '<h4>Desglose económico por pieza</h4><table>'+rows+'<tr class="big"><td>Precio por pieza</td><td>'+fmt.format(cur.unit)+'</td></tr></table>'+
+      '<table><tr><td>Base imponible ('+cur.qty+(cur.qty===1?" pieza":" piezas")+')</td><td>'+fmt.format(base)+'</td></tr><tr><td>'+(iva>0?"IVA ("+iva+" %)":"IVA no aplicado")+'</td><td>'+fmt.format(cuota)+'</td></tr><tr class="big"><td>Total</td><td>'+fmt.format(base+cuota)+'</td></tr></table>'+
+      '<h4>Condiciones</h4>'+kv("Plazo de entrega",v("rpla"))+(nt?kv("Notas",nt):"")+
+      '<ol class="terms"><li>El presupuesto es válido hasta la fecha indicada y está sujeto a la aprobación del modelo por ambas partes.</li><li>Las piezas se fabrican por deposición de material fundido (FDM): son normales las líneas de capa visibles y pequeñas variaciones dimensionales.</li><li>Salvo acuerdo expreso, las piezas no están destinadas a usos estructurales, de seguridad ni de contacto con alimentos.</li><li>El cliente declara disponer de los derechos sobre el modelo cuya impresión encarga.</li><li>El plazo de entrega cuenta desde la confirmación del pedido y, en su caso, del pago acordado.</li></ol>'+
+      '<div class="sign"><div>Conforme del cliente (firma y fecha)</div><div>Por el emisor (firma y fecha)</div></div>'+
+      '<p class="small">Presupuesto sin carácter de factura.</p>';
+  }
+  ["rnum","rtel","rdes","rcol","rrel","rcap","rpla","rval","riva","rnot"].forEach(function(i){q(i).addEventListener("input",renderReport)});
+  q("demo").addEventListener("click",function(){setDemo(true)});
+  q("unlock").addEventListener("click",function(){setDemo(false)});
+  q("rcli").addEventListener("input",renderReport);
+  q("rpie").addEventListener("input",renderReport);
+  calc();
+  try{if(localStorage.getItem("calc3dDemo")==="1")setDemo(true)}catch(e){}
+})();
+</script>
+</body>
+</html>
